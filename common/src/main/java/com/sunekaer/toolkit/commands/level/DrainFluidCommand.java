@@ -98,7 +98,7 @@ public class DrainFluidCommand {
                     continue;
                 }
 
-                if (!fluidState.getType().isSame(currentState.getType())) {
+                if (fluidState.getType() != currentState.getType()) {
                     continue;
                 }
 

@@ -3,14 +3,11 @@ package com.sunekaer.toolkit.commands.level;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.serialization.Codec;
 import com.sunekaer.toolkit.Toolkit;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ResourceArgument;
-import net.minecraft.commands.arguments.StringRepresentableArgument;
-import net.minecraft.commands.synchronization.SuggestionProviders;
+import net.minecraft.commands.suggestions.SuggestSummonableEntities;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -18,7 +15,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.Permissions;
-import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -27,7 +23,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +33,7 @@ public class KillEntitiesCommand {
             Registries.ENTITY_TYPE,
             Identifier.fromNamespaceAndPath(Toolkit.MOD_ID, "kill_protected"));
 
-    enum KillType implements StringRepresentable {
+    enum KillType {
         all((p, entity) -> !(entity instanceof AbstractMinecart) && !entity.getUUID().equals(p.getUUID())),
         animals((p, entity) -> entity instanceof Animal),
         monsters((p, entity) -> entity instanceof Monster),
@@ -51,37 +46,18 @@ public class KillEntitiesCommand {
         KillType(BiPredicate<Player, Entity> checker) {
             this.checker = checker;
         }
-
-        public static final Codec<KillType> CODEC = StringRepresentable.fromEnum(KillType::values);
-
-        @Override
-        @NotNull
-        public String getSerializedName() {
-            return this.name();
-        }
     }
 
-    public static class KillTypeArgument extends StringRepresentableArgument<KillType> {
-        protected KillTypeArgument() {
-            super(KillType.CODEC, KillType::values);
+    public static ArgumentBuilder<CommandSourceStack, ?> register() {
+        var command = Commands.literal("kill")
+                .requires(cs -> cs.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER));
+        for (var type : KillType.values()) {
+            command.then(Commands.literal(type.name()).executes(context -> kill(type, context.getSource())));
         }
-
-        public static KillTypeArgument killType() {
-            return new KillTypeArgument();
-        }
-
-        public static KillType getKillType(CommandContext<CommandSourceStack> source, String name) {
-            return source.getArgument(name, KillType.class);
-        }
-    }
-
-    public static ArgumentBuilder<CommandSourceStack, ?> register(CommandBuildContext arg) {
-        return Commands.literal("kill")
-                .requires(cs -> cs.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
-                .then(Commands.argument("type", KillTypeArgument.killType())
-                        .executes(context -> kill(KillTypeArgument.getKillType(context, "type"), context.getSource())))
-                .then(Commands.literal("by").then(
-                        Commands.argument("entity", ResourceArgument.resource(arg, Registries.ENTITY_TYPE)).suggests(SuggestionProviders.cast(SuggestionProviders.SUMMONABLE_ENTITIES)).executes(context -> killByEntity(context, ResourceArgument.getSummonableEntityType(context, "entity")))));
+        return command.then(Commands.literal("by")
+                .then(Commands.argument("entity", ResourceArgument.resource(Registries.ENTITY_TYPE))
+                        .suggests(SuggestSummonableEntities.suggestSummonableEntities())
+                        .executes(context -> killByEntity(context, ResourceArgument.getSummonableEntityType(context, "entity")))));
     }
 
     private static int killByEntity(CommandContext<CommandSourceStack> context, Holder.Reference<EntityType<?>> reference) throws CommandSyntaxException {

@@ -8,10 +8,9 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.sunekaer.toolkit.Toolkit;
 import com.sunekaer.toolkit.jobs.ServerTickJobRunner;
 import com.sunekaer.toolkit.utils.ChunkRangeIterator;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
 import net.minecraft.commands.arguments.blocks.BlockPredicateArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -38,21 +37,21 @@ public class ClearCommand {
         return thread;
     });
 
-    public static ArgumentBuilder<CommandSourceStack, ?> register(CommandBuildContext commandBuildContext) {
+    public static ArgumentBuilder<CommandSourceStack, ?> register() {
         return (Commands.literal("clear")
                 .requires(cs -> cs.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                 .executes(context -> remove(context.getSource(), 1, RemovalPredicate.NAMES[0], false))
                 .then(Commands.argument("range", IntegerArgumentType.integer())
                         .executes(ctx -> remove(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "range"), RemovalPredicate.NAMES[0], false))
                         .then(Commands.argument("filter", StringArgumentType.string())
-                                .suggests((commandContext, suggestionsBuilder) -> SharedSuggestionProvider.suggest(RemovalPredicate.NAMES, suggestionsBuilder))
+                                .suggests(SuggestLiteralString.suggestLiteral(RemovalPredicate.NAMES))
                                 .executes(ctx -> remove(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "range"), StringArgumentType.getString(ctx, "filter"), false))
                                 .then(Commands.argument("removes_bedrock", BoolArgumentType.bool())
                                         .executes(ctx -> remove(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "range"), StringArgumentType.getString(ctx, "filter"), BoolArgumentType.getBool(ctx, "removes_bedrock")))
                                 )
                         )
                         .then(Commands.literal("custom_filter")
-                                .then(Commands.argument("block", BlockPredicateArgument.blockPredicate(commandBuildContext))
+                                .then(Commands.argument("block", BlockPredicateArgument.blockPredicate())
                                         .executes(ctx -> remove(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "range"), BlockPredicateArgument.getBlockPredicate(ctx, "block")))
                                 )
                         )

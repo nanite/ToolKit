@@ -43,7 +43,7 @@ public class PrintCommand {
 
         for (ItemStack stack : itemCollection) {
             List<TagKey<?>> tags = stack.typeHolder().tags().collect(Collectors.toList());
-            var value = getNbtFromItemStack(stack, context.getSource().registryAccess(), false);
+            var value = getNbtFromItemStack(stack, context.getSource().getServer().registryAccess(), false);
 
             source.sendSuccess(() -> Component.literal(value).withStyle(Style.EMPTY
                     .withClickEvent(new ClickEvent.CopyToClipboard(value))

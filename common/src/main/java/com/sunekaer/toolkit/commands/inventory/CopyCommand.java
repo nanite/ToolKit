@@ -94,7 +94,7 @@ public class CopyCommand {
                 })
                 .toList();
 
-        var outputString = computedOutputType.outputter.apply(nonEmptyItems, source.registryAccess(), includeDataComponent);
+        var outputString = computedOutputType.outputter.apply(nonEmptyItems, source.getServer().registryAccess(), includeDataComponent);
 
         source.sendSuccess(() -> Component.translatable("commands.toolkit.clipboard.copied"), true);
         Platform.INSTANCE.sendPacketToPlayer(player, new SetCopy(outputString));
